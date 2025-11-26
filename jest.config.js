@@ -1,21 +1,33 @@
-const nextJest = require("next/jest");
+/** @type {import('jest').Config} */
+const nextJest = require('next/jest');
 
-// Provide the path to your Next.js app to load next.config.js and .env files
-const createJestConfig = nextJest({ dir: "./" });
+const createJestConfig = nextJest({
+  dir: './', // Path to your Next.js app
+});
 
-// Add any custom config to be passed to Jest
 const customJestConfig = {
-  // Add more setup options before each test is run
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"], // UNCOMMENT THIS LINE
-  testEnvironment: "jest-environment-node", // Use the node environment for API route testing
-  testPathIgnorePatterns: ["<rootDir>/.next/", "<rootDir>/node_modules/"],
-  moduleDirectories: ["node_modules", "<rootDir>/"],
-
-  // Mocks for CSS and other assets
+  preset: 'ts-jest',
+  testEnvironment: 'node', // Use 'jsdom' for React component tests
+  collectCoverage: true,
+  coverageReporters: ['text', 'json-summary', 'lcov'],
+  coverageDirectory: 'coverage',
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  testPathIgnorePatterns: ['<rootDir>/.next/', '<rootDir>/node_modules/'],
+  moduleDirectories: ['node_modules', '<rootDir>/'],
   moduleNameMapper: {
-    "\\.(css|less|scss|sass)$": "identity-obj-proxy",
+    '^@/(.*)$': '<rootDir>/src/$1',
+    '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
+  transform: {
+    '^.+\\.(ts|tsx)$': [
+      'ts-jest',
+      {
+        tsconfig: 'tsconfig.jest.json',
+      },
+    ],
+  },
+  testMatch: ['**/__tests__/**/*.(test|spec).(ts|tsx)'],
 };
 
-// createJestConfig is exported this way to ensure that next/jest can load the Next.js configuration, which is essential for `app` directory support.
 module.exports = createJestConfig(customJestConfig);

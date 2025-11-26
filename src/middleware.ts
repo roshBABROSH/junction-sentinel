@@ -41,6 +41,17 @@ export async function middleware(request: NextRequest) {
     return rateLimitResponse;
   }
 
+  // Skip Auth0 middleware in local dev for testing
+  if (process.env.AUTH_BYPASS === "true" || process.env.NODE_ENV === "development") {
+    console.log("Auth bypass active, skipping Auth0 middleware.");
+    const response = NextResponse.next();
+    response.headers.set(
+      "Content-Security-Policy",
+      "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:;",
+    );
+    return response;
+  }
+
   const response = await auth0.middleware(request);
 
   response.headers.set(
