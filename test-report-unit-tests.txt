@@ -1,0 +1,99 @@
+Jednotkové testy – report
+=========================
+
+1. Zoznam testovacích metód/funkcií
+-----------------------------------
+
+V projekte mám dva testovacie súbory: `__tests__/agent1.test.ts` a `__tests__/agent2.test.ts`. Názvy jednotlivých testov (funkcií `test(...)`) sú:
+
+**Súbor `__tests__/agent1.test.ts`:**
+
+1. Requirement: Privacy-Aware Query Handling (PII)
+2. Requirement: Rule-Based Data Access (Aggregation)
+3. Requirement: Integration of LLMs with policy checks (non-sensitive query)
+4. Requirement: Handle invalid or unprocessable queries gracefully
+5. New Test: Disallow query for pilot license number
+6. New Test: Allow aggregation for a count of active drones
+7. New Test: Allow find query with a complex filter and projection
+
+**Súbor `__tests__/agent2.test.ts`:**
+
+1. Requirement: Multi-Agent Flow (Denied by Agent 1)
+2. Requirement: Data Transformation & Transparency (Aggregation)
+3. Requirement: Data Transformation (Count & Summarization)
+4. Requirement: Useful Insights Delivered (Find Query)
+5. Inspiration: Differential Privacy (Simulated)
+6. New Test: Handle allowed query with no matching data
+
+
+2. Úspešnosť testov / chyby v kóde
+----------------------------------
+
+Testy som spúšťal pomocou príkazu:
+
+npm test
+
+Všetky testy prebehli úspešne (pass), momentálne nemám žiadny failing test.
+
+Podľa aktuálneho stavu projektu a vygenerovaného coverage reportu neostala žiadna chyba, ktorú by testy odhalili a nebola by opravená. Testy teda aktuálne nenašli chybu v existujúcom kóde (resp. chyby boli odstránené počas vývoja).
+
+
+3. Pokrytie kódu pred a po napísaní testov
+-----------------------------------------
+
+Pred napísaním jednotkových testov pre API routy `agent/1` a `agent/2` projekt nemeral (alebo prakticky nemal) jednotkové testy, takže pokrytie bolo prakticky 0 %.
+
+Po napísaní a spustení testov je podľa súboru `coverage/coverage-summary.json` stav nasledovný:
+
+Celkové pokrytie (metrika: "covered lines"):
+
+- Lines: 80/134 → približne 59.7 %
+- Statements: 81/142 → približne 57.04 %
+- Functions: 2/6 → približne 33.33 %
+- Branches: 28/66 → približne 42.42 %
+
+Podrobnejšie podľa súborov:
+
+- `src/config.ts`
+  - lines: 1/1 → 100 %
+  - statements: 2/2 → 100 %
+
+- `src/app/api/agent/1/route.ts`
+  - lines: 24/59 → približne 40.67 %
+  - statements: 24/60 → 40 %
+  - functions: 1/4 → 25 %
+  - branches: 5/18 → približne 27.77 %
+
+- `src/app/api/agent/2/route.ts`
+  - lines: 55/74 → približne 74.32 %
+  - statements: 55/80 → približne 68.75 %
+  - functions: 1/2 → 50 %
+  - branches: 23/48 → približne 47.91 %
+
+Zhrnutie: Pred napísaním jednotkových testov bolo pokrytie prakticky nulové. Po doplnení testov je celkové pokrytie riadkov 80/134 (cca 59.7 %). Pre `agent/1` je pokrytie riadkov 40.67 %, pre `agent/2` 74.32 %.
+
+
+4. Využitie test doubles (fakes, mocks, stubs)
+---------------------------------------------
+
+V testoch som použil test doubles vo forme mocks/stubs na externé závislosti – konkrétne na:
+
+- `@google/generative-ai` (LLM klient – Gemini)
+- `mongodb` (MongoClient)
+
+Tieto mocks umožňujú testovať logiku API rout bez reálneho volania LLM služby a databázy.
+
+Príklady krátkych úryvkov kódu (max. 3 riadky), ktoré demonštrujú použitie test doubles:
+
+1) Mockovanie LLM v `agent1.test.ts`:
+
+jest.mock("@google/generative-ai");
+(GoogleGenerativeAI as jest.Mock).mockImplementation(() => ({ getGenerativeModel: () => ({ /* ... */ }) }));
+
+2) Mockovanie MongoClient v `agent2.test.ts`:
+
+jest.mock("mongodb");
+(MongoClient as unknown as jest.Mock).mockImplementation(() => mockClient);
+
+Týmto spôsobom sú externé moduly nahradené mock implementáciou, čo umožňuje deterministické a izolované jednotkové testovanie logiky aplikácie.
+

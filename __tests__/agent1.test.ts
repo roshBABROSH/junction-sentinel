@@ -4,11 +4,50 @@
 import { POST } from "../src/app/api/agent/1/route";
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { MongoClient } from "mongodb";
 
 // Mock the entire @google/generative-ai module
 jest.mock("@google/generative-ai");
 
+// Mock MongoDB so tests don't try to connect to a real database
+jest.mock("mongodb");
+
+// Increase timeout for this test suite to handle async work comfortably
+jest.setTimeout(20000);
+
 describe("Agent 1 API Route", () => {
+  // Provide a stable mock for user settings returned from DB
+  const defaultUserSettings = {
+    highRiskPII: [
+      "pilot_name",
+      "Licence_number",
+      "Address",
+      "credit_card",
+      "bank_account",
+      "passport",
+    ],
+    allowedFields: [
+      "droneId",
+      "model",
+      "status",
+      "location",
+      "altitudeMeters",
+      "speedMps",
+      "owner",
+      "privacyLevel",
+      "batteryLevel",
+      "flightDuration",
+      "purpose",
+    ],
+    isAllowedQueries: [
+      "drone status",
+      "active drones",
+      "battery level",
+      "location",
+      "flight duration",
+    ],
+  };
+
   const mockGeminiResponse = (jsonString: string) => {
     (GoogleGenerativeAI as jest.Mock).mockImplementation(() => {
       return {
@@ -22,6 +61,27 @@ describe("Agent 1 API Route", () => {
       };
     });
   };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    // Mock MongoClient implementation so connect/db/collection/findOne all resolve quickly
+    const mockCollection = {
+      findOne: jest.fn().mockResolvedValue(defaultUserSettings),
+    };
+
+    const mockDb = {
+      collection: jest.fn(() => mockCollection),
+    };
+
+    const mockClient = {
+      connect: jest.fn().mockResolvedValue(undefined),
+      db: jest.fn(() => mockDb),
+      close: jest.fn().mockResolvedValue(undefined),
+    };
+
+    (MongoClient as unknown as jest.Mock).mockImplementation(() => mockClient);
+  });
 
   // Requirement: Privacy-Aware Query Handling (PII)
   test("Requirement: Privacy-Aware Query Handling (PII)", async () => {
